@@ -1,24 +1,43 @@
 // src/services/api.js
-const BASE = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
+const BASE = import.meta.env.VITE_API_URL;
 
 export const api = {
-  getChannels: (city, region) =>
-    fetch(`${BASE}/channels?city=${city}&region=${region}`).then(r => r.json()),
 
-  getStream: (channelId) =>
-    fetch(`${BASE}/streams/${channelId}`).then(r => r.json()),
+  getAllChannels: async () => {
+    const res = await fetch(`${BASE}/channels`);
+    if (!res.ok) throw new Error('Failed to fetch channels');
+    return res.json();
+  },
 
-  getNews: (city, category) =>
-    fetch(`${BASE}/news?city=${city}&category=${category}`).then(r => r.json()),
+  getChannelsByLanguage: async (language) => {
+    const res = await fetch(`${BASE}/channels/language?name=${encodeURIComponent(language)}`);
+    if (!res.ok) throw new Error('Failed to fetch channels');
+    return res.json();
+  },
 
-  geocode: (lat, lng) =>
-    fetch(`${BASE}/geocode?lat=${lat}&lng=${lng}`).then(r => r.json()),
+  getChannelsByState: async (state) => {
+    // If National, fetch all national channels directly
+    const endpoint = state === 'National'
+      ? `${BASE}/channels/state?name=National`
+      : `${BASE}/channels/state?name=${encodeURIComponent(state)}`;
+
+    const res = await fetch(endpoint);
+    if (!res.ok) throw new Error('Failed to fetch channels');
+    const data = await res.json();
+
+    // If no channels found for the state, fall back to National channels
+    if (data.length === 0) {
+      const fallback = await fetch(`${BASE}/channels/state?name=National`);
+      if (!fallback.ok) return [];
+      return fallback.json();
+    }
+
+    return data;
+  },
+
+  getStream: async (youtubeChannelId) => {
+    const res = await fetch(`${BASE}/streams?channelId=${youtubeChannelId}`);
+    if (!res.ok) throw new Error('Failed to resolve stream');
+    return res.json();
+  },
 };
-```
-
----
-
-### Component Files
-Each component function becomes its own file. The rule is simple:
-
-one component function = one file```

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { C } from '../../styles/tokens';
 import { MapPin, ChevronRight, Bell, Radio } from 'lucide-react';
+import { getDisplayCity } from '../../utils/locationUtils';
 
 export default function Header({ location, onLocationClick }) {
   const [time, setTime] = useState(new Date());
@@ -51,7 +52,7 @@ export default function Header({ location, onLocationClick }) {
       >
         <MapPin size={13} color={C.red} />
         <span style={{ fontSize:'13px', fontWeight:700, color:C.t1, fontFamily:"'DM Sans', sans-serif" }}>
-          {location.city}
+          {getDisplayCity(location)}
         </span>
         <span style={{ fontSize:'11px', color:C.t2 }}>{location.region}</span>
         <ChevronRight size={12} color={C.t3} />

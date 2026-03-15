@@ -1,4 +1,5 @@
 export const CITIES = [
+  { city: 'National', region: 'National', country: 'IN' },
   { city: "Kolkata", region: "West Bengal", country: "IN" },
   { city: "Mumbai", region: "Maharashtra", country: "IN" },
   { city: "Delhi", region: "Delhi NCR", country: "IN" },

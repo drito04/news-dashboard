@@ -36,10 +36,10 @@ export default function ChannelBtn({ channel, active, onClick }) {
         maxWidth:'70px', wordBreak:'break-word',
         fontFamily:"'DM Sans', sans-serif",
       }}>
-        {channel.name.length > 12 ? channel.name.substring(0,12) + '…' : channel.name}
+        {channel.channelName.length > 12 ? channel.channelName.substring(0,12) + '…' : channel.channelName}
       </span>
       <span style={{ fontSize:'8px', color:C.t3, fontFamily:"'DM Sans', sans-serif" }}>
-        {channel.lang}
+        {channel.language}
       </span>
     </button>
   );

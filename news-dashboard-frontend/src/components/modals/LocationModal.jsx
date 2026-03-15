@@ -1,4 +1,5 @@
 import { X, Navigation, Search, MapPin, Loader } from 'lucide-react'
+import { getDisplayCity } from '../../utils/locationUtils';
 
 export default function LocationModal({ onClose, onGPS, gpsLoading, onSelectCity, searchCity, setSearchCity, cities }) {
   const filtered = cities.filter(c =>
@@ -112,7 +113,7 @@ export default function LocationModal({ onClose, onGPS, gpsLoading, onSelectCity
           flexDirection:'column', gap:'5px', flex:1,
         }}>
           {filtered.map(c => (
-            <button key={c.city} onClick={() => onSelectCity(c)} style={{
+            <button key={getDisplayCity(c)} onClick={() => onSelectCity(c)} style={{
               width:'100%', padding:'10px 13px', borderRadius:'9px',
               cursor:'pointer', background:C.s2,
               border:`1px solid ${C.border}`,
@@ -144,7 +145,7 @@ export default function LocationModal({ onClose, onGPS, gpsLoading, onSelectCity
                 <div style={{
                   fontSize:'11px', color:C.t2,
                   fontFamily:"'DM Sans', sans-serif",
-                }}>{c.region}, {c.country}</div>
+                }}>{c.region !== c.city ? `${c.region}, ${c.country}` : c.country}</div>
               </div>
             </button>
           ))}

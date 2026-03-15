@@ -1,6 +1,7 @@
 import { Newspaper, RefreshCw, Wifi } from 'lucide-react'
 import { C } from '../../styles/tokens';
 import NewsCard from './NewsCard';
+import { getDisplayCity } from '../../utils/locationUtils';
 
 export default function NewsFeed({ news, categories, activeCategory, onCategoryChange, location }) {
   return (
@@ -46,7 +47,7 @@ export default function NewsFeed({ news, categories, activeCategory, onCategoryC
           fontFamily:"'Bebas Neue', sans-serif",
           fontSize:'12px', letterSpacing:'0.12em', color:C.t3,
         }}>
-          {location.city.toUpperCase()} NEWS · {news.length} STORIES
+          {getDisplayCity(location).toUpperCase()} NEWS · {news.length} STORIES
         </span>
         <div style={{ flex:1 }} />
         <button style={{

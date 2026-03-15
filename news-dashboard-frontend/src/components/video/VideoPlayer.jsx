@@ -2,20 +2,48 @@ import { Play, Volume2, VolumeX, Maximize2, ExternalLink, Tv } from 'lucide-reac
 import { useState, useEffect } from 'react';
 import { C } from '../../styles/tokens';
 
-export default function VideoPlayer({ channel, muted, onMuteToggle }) {
-  const [elapsed, setElapsed] = useState(0);
-  const [key, setKey] = useState(0);
+// Derives a 2-3 letter abbreviation from the channel name
+// e.g. "ABP Ananda" → "ABP", "DD News" → "DD"
+const getAbbr = (name) => {
+  if (!name) return '??';
+  const words = name.trim().split(' ');
+  if (words.length === 1) return words[0].substring(0, 3).toUpperCase();
+  return words.slice(0, 3).map(w => w[0]).join('').toUpperCase();
+};
 
+// Generates a consistent color from the channel name
+// Same channel always gets the same color
+const getColor = (name) => {
+  const colors = [
+    '#e8002d', '#0055cc', '#cc1a1a', '#d40000',
+    '#e84000', '#1a5ae8', '#7c3aed', '#dc2626',
+  ];
+  if (!name) return colors[0];
+  const index = name.charCodeAt(0) % colors.length;
+  return colors[index];
+};
+
+export default function VideoPlayer({ channel, streamData, muted, onMuteToggle }) {
+  const [elapsed, setElapsed] = useState(0);
+
+  // Derive display values from real backend data
+  const isLive   = streamData?.status === 'live';
+  const abbr     = getAbbr(channel?.channelName);
+  const color    = getColor(channel?.channelName);
+  const watchUrl = streamData?.watchUrl
+                    ?? `https://www.youtube.com/channel/${channel?.youtubeChannelId}`;
+
+  // Reset timer when channel changes
   useEffect(() => {
     setElapsed(0);
-    setKey(k => k + 1);
+    if (!isLive) return;
     const t = setInterval(() => setElapsed(e => e + 1), 1000);
     return () => clearInterval(t);
-  }, [channel.id]);
+  }, [channel?.id, isLive]);
 
   const fmt = s => {
-    const h = Math.floor(s / 3600);
-    const m = Math.floor((s % 3600) / 60);
+    const h   = Math.floor(s / 3600);
+    const m   = Math.floor((s % 3600) / 60);
     const sec = s % 60;
     return h > 0
       ? `${h}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`
@@ -54,89 +82,90 @@ export default function VideoPlayer({ channel, muted, onMuteToggle }) {
       }} />
 
       {/* Center content */}
-      <div style={{
-        position:'absolute', inset:0,
-        display:'flex', flexDirection:'column',
-        alignItems:'center', justifyContent:'center', gap:'14px',
-      }}>
-        {channel.live ? (
-          <>
-            <div style={{
-              width:68, height:68, borderRadius:'50%',
-              background:`linear-gradient(135deg, ${channel.color}, ${channel.color}99)`,
-              display:'flex', alignItems:'center', justifyContent:'center',
-              fontFamily:"'Bebas Neue', sans-serif", fontSize:'20px',
-              color:'white', letterSpacing:'0.06em',
-              boxShadow:`0 0 50px ${channel.color}55, 0 0 100px ${channel.color}22`,
-            }}>
-              {channel.abbr}
-            </div>
-            <div style={{ textAlign:'center' }}>
-              <div style={{
-                fontFamily:"'Bebas Neue', sans-serif",
-                fontSize:'18px', letterSpacing:'0.06em', color:'white',
-              }}>{channel.name}</div>
-              <div style={{ fontSize:'11px', color:'rgba(255,255,255,0.45)', marginTop:'2px', fontFamily:"'DM Sans', sans-serif" }}>
-                {channel.lang} · 24/7 Live News
-              </div>
-            </div>
-            <a href={channel.yt} target="_blank" rel="noreferrer" style={{
-              display:'flex', alignItems:'center', gap:'7px',
-              padding:'8px 18px', borderRadius:'9px', marginTop:'2px',
-              background:'rgba(255,255,255,0.1)',
-              backdropFilter:'blur(6px)',
-              border:'1px solid rgba(255,255,255,0.18)',
-              color:'white', fontSize:'12px', fontWeight:600,
-              textDecoration:'none', fontFamily:"'DM Sans', sans-serif",
-              transition:'background 0.2s',
-            }}
-              onMouseEnter={e => e.currentTarget.style.background='rgba(255,255,255,0.2)'}
-              onMouseLeave={e => e.currentTarget.style.background='rgba(255,255,255,0.1)'}
-            >
-              <Play size={12} fill="white" />
-              Watch Live on YouTube
-              <ExternalLink size={11} />
-            </a>
-          </>
-        ) : (
-          <div style={{ textAlign:'center', display:'flex', flexDirection:'column', alignItems:'center', gap:'10px' }}>
-            <div style={{
-              width:58, height:58, borderRadius:'50%',
-              background:C.s4, border:`1px solid ${C.border}`,
-              display:'flex', alignItems:'center', justifyContent:'center',
-            }}>
-              <Tv size={22} color={C.t3} />
-            </div>
-            <div>
-              <div style={{ fontSize:'14px', fontWeight:600, color:C.t2, fontFamily:"'DM Sans', sans-serif" }}>
-                Not Currently Live
-              </div>
-              <div style={{ fontSize:'11px', color:C.t3, marginTop:'4px', fontFamily:"'DM Sans', sans-serif" }}>
-                {channel.name} broadcast is offline
-              </div>
-            </div>
-            <a href={channel.yt} target="_blank" rel="noreferrer" style={{
-              fontSize:'11px', color:C.t2, textDecoration:'none',
-              display:'flex', alignItems:'center', gap:'5px',
-              fontFamily:"'DM Sans', sans-serif",
-            }}>
-              <ExternalLink size={11} />
-              Visit YouTube channel
-            </a>
-          </div>
-        )}
+<div style={{
+  position:'absolute', inset:0,
+  display:'flex', flexDirection:'column',
+  alignItems:'center', justifyContent:'center', gap:'14px',
+}}>
+  {isLive ? (
+    streamData?.embedUrl ? (
+      // ✅ This is the missing piece — actually render the iframe
+      <iframe
+        key={channel?.youtubeChannelId}
+        src={streamData.embedUrl}
+        style={{
+          position:'absolute',
+          inset:0,
+          width:'100%',
+          height:'100%',
+          border:'none',
+          zIndex:10,
+        }}
+        allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+        allowFullScreen
+        title={channel?.channelName}
+      />
+    ) : (
+      // embedUrl not yet loaded — show channel logo while waiting
+      <div style={{ textAlign:'center', display:'flex', flexDirection:'column', alignItems:'center', gap:'14px' }}>
+        <div style={{
+          width:68, height:68, borderRadius:'50%',
+          background:`linear-gradient(135deg, ${color}, ${color}99)`,
+          display:'flex', alignItems:'center', justifyContent:'center',
+          fontFamily:"'Bebas Neue', sans-serif", fontSize:'20px',
+          color:'white', letterSpacing:'0.06em',
+          boxShadow:`0 0 50px ${color}55, 0 0 100px ${color}22`,
+        }}>
+          {abbr}
+        </div>
+        <div style={{ fontSize:'11px', color:'rgba(255,255,255,0.45)', fontFamily:"'DM Sans', sans-serif" }}>
+          Connecting to live stream...
+        </div>
       </div>
+    )
+  ) : (
+    // Offline state — unchanged
+    <div style={{ textAlign:'center', display:'flex', flexDirection:'column', alignItems:'center', gap:'10px' }}>
+      <div style={{
+        width:58, height:58, borderRadius:'50%',
+        background:C.s4, border:`1px solid ${C.border}`,
+        display:'flex', alignItems:'center', justifyContent:'center',
+      }}>
+        <Tv size={22} color={C.t3} />
+      </div>
+      <div>
+        <div style={{ fontSize:'14px', fontWeight:600, color:C.t2, fontFamily:"'DM Sans', sans-serif" }}>
+          Not Currently Live
+        </div>
+        <div style={{ fontSize:'11px', color:C.t3, marginTop:'4px', fontFamily:"'DM Sans', sans-serif" }}>
+          {channel?.channelName} broadcast is offline
+        </div>
+      </div>
+      <a href={watchUrl} target="_blank" rel="noreferrer" style={{
+        fontSize:'11px', color:C.t2, textDecoration:'none',
+        display:'flex', alignItems:'center', gap:'5px',
+        fontFamily:"'DM Sans', sans-serif",
+      }}>
+        <ExternalLink size={11} />
+        Visit YouTube channel
+      </a>
+    </div>
+  )}
+</div>
 
       {/* Top-left: Channel branding */}
-      <div style={{ position:'absolute', top:12, left:12, display:'flex', alignItems:'center', gap:'8px' }}>
+      <div style={{
+        position:'absolute', top:12, left:12,
+        display:'flex', alignItems:'center', gap:'8px',
+      }}>
         <div style={{
           padding:'4px 11px', borderRadius:'6px',
-          background:channel.color,
+          background: color,
           fontFamily:"'Bebas Neue', sans-serif",
           fontSize:'15px', letterSpacing:'0.1em', color:'white',
-          boxShadow:`0 2px 10px ${channel.color}66`,
+          boxShadow:`0 2px 10px ${color}66`,
         }}>
-          {channel.abbr}
+          {abbr}
         </div>
         <span style={{
           fontSize:'11px', fontWeight:600, color:'rgba(255,255,255,0.6)',
@@ -144,13 +173,13 @@ export default function VideoPlayer({ channel, muted, onMuteToggle }) {
           background:'rgba(0,0,0,0.4)', padding:'3px 8px', borderRadius:'5px',
           backdropFilter:'blur(4px)',
         }}>
-          {channel.lang}
+          {channel?.language}
         </span>
       </div>
 
       {/* Top-right: Live / Offline badge */}
       <div style={{ position:'absolute', top:12, right:12 }}>
-        {channel.live ? (
+        {isLive ? (
           <div style={{
             display:'flex', alignItems:'center', gap:'6px',
             padding:'5px 11px', borderRadius:'7px',
@@ -165,7 +194,9 @@ export default function VideoPlayer({ channel, muted, onMuteToggle }) {
             <span style={{
               fontSize:'10px', color:'rgba(255,255,255,0.35)',
               fontFamily:"'DM Sans', sans-serif", marginLeft:'3px',
-            }}>{fmt(elapsed)}</span>
+            }}>
+              {fmt(elapsed)}
+            </span>
           </div>
         ) : (
           <div style={{
@@ -185,16 +216,15 @@ export default function VideoPlayer({ channel, muted, onMuteToggle }) {
         padding:'28px 14px 12px',
         display:'flex', alignItems:'center', gap:'8px',
       }}>
-        {/* Progress bar (full = live) */}
         <div style={{
           flex:1, height:3, borderRadius:2,
           background:'rgba(255,255,255,0.12)',
           overflow:'hidden',
         }}>
-          {channel.live && (
+          {isLive && (
             <div style={{
               height:'100%', width:'100%', borderRadius:2,
-              background:`linear-gradient(90deg, ${channel.color}, ${channel.color}aa)`,
+              background:`linear-gradient(90deg, ${color}, ${color}aa)`,
             }} />
           )}
         </div>
